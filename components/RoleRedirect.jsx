@@ -12,6 +12,8 @@ export default function RoleRedirect({ role }) {
   const router = useRouter();
 
   useEffect(() => {
+    console.log("Current role:", role, "Current path:", pathname);
+
     if (role === "UNASSIGNED" && pathname !== "/onboarding") {
       router.replace("/onboarding");
       return;
