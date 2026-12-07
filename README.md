@@ -77,3 +77,5 @@ GitHub: https://github.com/Naveen2326
 ---
 
 *Built to make interview preparation and mock interviews easier.*
+
+Made with ❤️ by Naveen Kumar
