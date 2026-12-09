@@ -1,3 +1,4 @@
+
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 import Header from "@/components/header";
@@ -22,6 +23,9 @@ const dmSans = DM_Sans({
 export const metadata = {
   title: "Prept",
   description: "",
+  verification: {
+    google: "UwX3rYhvVf8zG-VXVKa25NtLPQ0OW0kfBvVjZNtP030",
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -44,7 +48,7 @@ export default function RootLayout({ children }) {
             <main className="min-h-screen">{children}</main>
             <Toaster richColors />
 
-            <footer className="relative z-10 border-t border-white/7 py-12  mx-auto px-6 flex flex-wrap items-center justify-center text-stone-400">
+            <footer className="relative z-10 border-t border-white/7 py-12 mx-auto px-6 flex flex-wrap items-center justify-center text-stone-400">
               Made with ❤️ by Naveen Kumar
             </footer>
           </ThemeProvider>
