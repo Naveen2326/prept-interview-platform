@@ -24,7 +24,7 @@ export const metadata = {
   title: "Prept",
   description: "",
   verification: {
-    google: "UwX3rYhvVf8zG-VXVKa25NtLPQ0OW0kfBvVjZNtP030",
+    google:"UwX3rYhvVf8zG-VXVKa25NtLPQ0OW0kfBvVjZNtP030" 
   },
 };
 
