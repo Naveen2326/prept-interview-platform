@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -8,6 +9,7 @@ import { GrayTitle } from "@/components/reusables";
 import { bookSlot } from "@/actions/booking";
 import useFetch from "@/hooks/use-fetch";
 import UpgradeModal from "@/components/UpgradeModal";
+
 import {
   formatDateFull,
   formatTime,
@@ -25,12 +27,19 @@ export default function SlotPicker({
   userCredits,
 }) {
   const router = useRouter();
-  const dates = useMemo(() => generateDates(DAYS_AHEAD), []);
-  const [selectedDate, setSelectedDate] = useState(dates[0]);
+
+  const [dates, setDates] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const summaryRef = useRef(null);
+
+  useEffect(() => {
+    const generatedDates = generateDates(DAYS_AHEAD);
+    setDates(generatedDates);
+    setSelectedDate(generatedDates[0]);
+  }, []);
 
   useEffect(() => {
     if (selectedSlot && summaryRef.current) {
@@ -47,7 +56,8 @@ export default function SlotPicker({
   const canAfford = userCredits >= interviewerCredits;
 
   const slots = useMemo(() => {
-    if (!availability) return [];
+    if (!availability || !selectedDate) return [];
+
     return generateSlots(
       selectedDate,
       availability.startTime,
@@ -55,11 +65,15 @@ export default function SlotPicker({
       interviewer.bookingsAsInterviewer ?? [],
       SLOT_DURATION_MINUTES
     );
-  }, [selectedDate, availability, interviewer.bookingsAsInterviewer]);
+  }, [
+    selectedDate,
+    availability,
+    interviewer.bookingsAsInterviewer,
+  ]);
 
   useEffect(() => {
     if (data?.success && data.streamCallId) {
-      router.push(`/appointments`);
+      router.push("/appointments");
     }
   }, [data, router]);
 
@@ -70,17 +84,22 @@ export default function SlotPicker({
 
   const handleSlotClick = (slot) => {
     if (!slot.available) return;
+
     if (!canAfford) {
       setUpgradeOpen(true);
       return;
     }
+
     setSelectedSlot((prev) =>
-      prev?.startTime.getTime() === slot.startTime.getTime() ? null : slot
+      prev?.startTime.getTime() === slot.startTime.getTime()
+        ? null
+        : slot
     );
   };
 
   const handleConfirm = () => {
     if (!selectedSlot) return;
+
     bookFn({
       interviewerId: interviewer.id,
       startTime: selectedSlot.startTime.toISOString(),
@@ -92,8 +111,12 @@ export default function SlotPicker({
     return (
       <div className="bg-[#0f0f11] border border-white/10 rounded-2xl p-8 text-center flex flex-col items-center gap-2">
         <span className="text-2xl">🕐</span>
-        <p className="text-sm text-stone-500">No availability set yet.</p>
-        <p className="text-xs text-stone-700">Check back later.</p>
+        <p className="text-sm text-stone-500">
+          No availability set yet.
+        </p>
+        <p className="text-xs text-stone-700">
+          Check back later.
+        </p>
       </div>
     );
   }
@@ -107,9 +130,7 @@ export default function SlotPicker({
       />
 
       <div className="flex flex-col gap-4">
-        {/* ── Main picker card ── */}
         <div className="bg-[#0f0f11] border border-white/10 rounded-2xl p-7 flex flex-col gap-6">
-          {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl tracking-tight">
@@ -119,6 +140,7 @@ export default function SlotPicker({
                 Select a date and available time slot.
               </p>
             </div>
+
             <div className="text-right shrink-0">
               <p className="text-xs text-stone-600">Cost</p>
               <p className="font-serif text-2xl leading-none bg-linear-to-br from-amber-300 to-amber-500 bg-clip-text text-transparent">
@@ -130,12 +152,13 @@ export default function SlotPicker({
             </div>
           </div>
 
-          {/* Date tabs */}
           <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-none -mx-1 px-1">
             {dates.map((date) => {
               const label = formatDateTab(date);
               const active =
+                selectedDate &&
                 date.toDateString() === selectedDate.toDateString();
+
               return (
                 <button
                   key={date.toDateString()}
@@ -150,7 +173,9 @@ export default function SlotPicker({
                   <span className="font-medium">{label.top}</span>
                   <span
                     className={`mt-0.5 ${
-                      active ? "text-amber-500/70" : "text-stone-700"
+                      active
+                        ? "text-amber-500/70"
+                        : "text-stone-700"
                     }`}
                   >
                     {label.bottom}
@@ -162,8 +187,11 @@ export default function SlotPicker({
 
           <div className="h-px bg-white/5" />
 
-          {/* Time grid */}
-          {slots.length === 0 ? (
+          {!selectedDate ? (
+            <p className="text-xs text-stone-600 text-center py-4">
+              Loading available dates...
+            </p>
+          ) : slots.length === 0 ? (
             <p className="text-xs text-stone-600 text-center py-4">
               No slots in the availability window for this date.
             </p>
@@ -189,6 +217,7 @@ export default function SlotPicker({
                     }`}
                   >
                     {formatTime(slot.startTime)}
+
                     {slot.isBooked && (
                       <span
                         className="absolute inset-x-0 bottom-0.5 text-center text-stone-700 leading-none"
@@ -204,7 +233,6 @@ export default function SlotPicker({
           )}
         </div>
 
-        {/* ── Inline confirm card ── */}
         {selectedSlot && (
           <div
             ref={summaryRef}
@@ -221,6 +249,7 @@ export default function SlotPicker({
                   {formatDateFull(selectedSlot.startTime)}
                 </span>
               </div>
+
               <div className="flex justify-between text-xs">
                 <span className="text-stone-500">Time</span>
                 <span className="text-stone-300">
@@ -228,6 +257,7 @@ export default function SlotPicker({
                   {formatTime(selectedSlot.endTime)}
                 </span>
               </div>
+
               <div className="flex justify-between text-xs">
                 <span className="text-stone-500">Duration</span>
                 <span className="text-stone-300">
@@ -239,11 +269,14 @@ export default function SlotPicker({
             <Separator className="bg-white/8" />
 
             <div className="flex justify-between items-center">
-              <span className="text-xs text-stone-400">Credits charged</span>
+              <span className="text-xs text-stone-400">
+                Credits charged
+              </span>
               <span className="font-serif text-lg bg-linear-to-br from-amber-300 to-amber-500 bg-clip-text text-transparent leading-none">
                 −{interviewerCredits}
               </span>
             </div>
+
             <div className="flex justify-between text-xs">
               <span className="text-stone-600">Balance after</span>
               <span className="text-stone-500">
@@ -260,7 +293,9 @@ export default function SlotPicker({
             </div>
 
             {error && (
-              <p className="text-xs text-red-400">{error?.message || error}</p>
+              <p className="text-xs text-red-400">
+                {error?.message || error}
+              </p>
             )}
 
             <div className="flex gap-2">
@@ -273,6 +308,7 @@ export default function SlotPicker({
               >
                 Change slot
               </Button>
+
               <Button
                 variant="gold"
                 size="sm"
