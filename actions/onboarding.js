@@ -9,7 +9,7 @@ export const completeOnboarding = async (data) => {
     const user = await currentUser();
 
     if (!user) {
-      throw new Error("Unauthorized");
+      throw new Error("Unauthorized. Please login again.");
     }
 
     const {
@@ -19,10 +19,10 @@ export const completeOnboarding = async (data) => {
       yearsExp,
       bio,
       categories,
-    } = data;
+    } = data || {};
 
     if (!["INTERVIEWEE", "INTERVIEWER"].includes(role)) {
-      throw new Error("Invalid role");
+      throw new Error("Invalid role selected.");
     }
 
     if (role === "INTERVIEWER") {
@@ -31,14 +31,17 @@ export const completeOnboarding = async (data) => {
         !company?.trim() ||
         !yearsExp ||
         !bio?.trim() ||
-        !categories?.length
+        !Array.isArray(categories) ||
+        categories.length === 0
       ) {
-        throw new Error("Please fill in all required fields");
+        throw new Error("Please fill in all required fields.");
       }
     }
 
     const email =
-      user.emailAddresses?.[0]?.emailAddress || "";
+      user.primaryEmailAddress?.emailAddress ||
+      user.emailAddresses?.[0]?.emailAddress ||
+      "";
 
     const name =
       `${user.firstName || ""} ${user.lastName || ""}`.trim();
@@ -54,7 +57,7 @@ export const completeOnboarding = async (data) => {
       }),
     };
 
-    await db.user.upsert({
+    const savedUser = await db.user.upsert({
       where: {
         clerkUserId: user.id,
       },
@@ -68,11 +71,18 @@ export const completeOnboarding = async (data) => {
         imageUrl: user.imageUrl,
         ...profileData,
       },
+
+      select: {
+        clerkUserId: true,
+        role: true,
+      },
     });
+
+    console.log("Onboarding saved:", savedUser);
 
     return {
       success: true,
-      role,
+      role: savedUser.role,
     };
 
   } catch (error) {
